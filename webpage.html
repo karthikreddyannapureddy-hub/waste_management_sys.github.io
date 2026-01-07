@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Waste to Electricity Calculator</title>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --secondary: #0277bd;
+            --bg: #f4f7f6;
+            --card: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: var(--card);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 { color: var(--primary); text-align: center; margin-bottom: 5px; }
+        p.subtitle { text-align: center; color: #666; margin-bottom: 25px; }
+
+        .input-group { margin-bottom: 20px; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #333; }
+        
+        .slider-container { display: flex; align-items: center; gap: 15px; }
+        input[type="range"] { flex-grow: 1; accent-color: var(--primary); }
+        .value-display { width: 60px; font-weight: bold; color: var(--secondary); }
+
+        .result-card {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+            border: 2px solid var(--primary);
+        }
+
+        .result-val { font-size: 2rem; font-weight: 800; color: var(--primary); display: block; }
+        .example-text { font-style: italic; color: #444; margin-top: 10px; display: block; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 25px;
+            font-size: 0.9rem;
+        }
+
+        th { background: #f0f0f0; text-align: left; padding: 10px; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+
+        .btn-export {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .disclaimer {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 20px;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 15px; }
+            .result-val { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ Eco-Gen</h1>
+    <p class="subtitle">Waste to Electricity Calculator</p>
+
+    <div class="input-group">
+        <label>Waste Amount (grams):</label>
+        <div class="slider-container">
+            <input type="range" id="waste" min="10" max="5000" value="100" oninput="calculate()">
+            <span class="value-display" id="wasteVal">100g</span>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Heating Efficiency (%):</label>
+        <div class="slider-container">
+            <input type="range" id="heatEff" min="10" max="100" value="80" oninput="calculate()">
+            <span class="value-display" id="heatEffVal">80%</span>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>Panel Conversion Eff (%):</label>
+        <div class="slider-container">
+            <input type="range" id="panelEff" min="5" max="40" value="15" oninput="calculate()">
+            <span class="value-display" id="panelEffVal">15%</span>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>System Losses (%):</label>
+        <div class="slider-container">
+            <input type="range" id="losses" min="0" max="50" value="20" oninput="calculate()">
+            <span class="value-display" id="lossesVal">20%</span>
+        </div>
+    </div>
+
+    <div class="result-card">
+        <span class="result-val" id="totalWh">0.00 Wh</span>
+        <span class="example-text" id="exampleTxt">Enough for 0 LED bulbs</span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Waste Type</th>
+                <th>MJ/kg</th>
+                <th>Est. Wh</th>
+            </tr>
+        </thead>
+        <tbody id="comparisonTable">
+            </tbody>
+    </table>
+
+    <button class="btn-export" onclick="exportCSV()">Export Results (CSV)</button>
+
+    <p class="disclaimer">
+        Prototype values - actual output varies by waste type and conditions. 
+        Energy content for plastic assumed at 40 MJ/kg.
+    </p>
+</div>
+
+
+
+<script>
+    const wasteTypes = [
+        { name: "Plastic (PE/PP)", mj: 40 },
+        { name: "Paper", mj: 16 },
+        { name: "Food Waste", mj: 5 },
+        { name: "Wood", mj: 18 }
+    ];
+
+    function calculate() {
+        // Get Inputs
+        const wasteG = document.getElementById('waste').value;
+        const heatEff = document.getElementById('heatEff').value / 100;
+        const panelEff = document.getElementById('panelEff').value / 100;
+        const losses = document.getElementById('losses').value / 100;
+        const plasticMJ = 40;
+
+        // Update Slider Labels
+        document.getElementById('wasteVal').innerText = wasteG + "g";
+        document.getElementById('heatEffVal').innerText = (heatEff*100).toFixed(0) + "%";
+        document.getElementById('panelEffVal').innerText = (panelEff*100).toFixed(0) + "%";
+        document.getElementById('lossesVal').innerText = (losses*100).toFixed(0) + "%";
+
+        // Main Calculation
+        const wasteKg = wasteG / 1000;
+        // Formula: (kg * MJ/kg * HeatEff * PanelEff * (1-Losses)) / 3.6 conversion to Wh
+        const calcWh = (wasteKg * plasticMJ * heatEff * panelEff * (1 - losses)) / 3.6 * 1000;
+
+        // Display
+        document.getElementById('totalWh').innerText = calcWh.toFixed(2) + " Wh";
+        
+        const ledHours = (calcWh / 10).toFixed(1);
+        document.getElementById('exampleTxt').innerText = 
+            `${wasteG}g plastic → ${calcWh.toFixed(1)} Wh (enough for a 10W LED for ${ledHours} hrs)`;
+
+        // Update Table
+        let tableHtml = "";
+        wasteTypes.forEach(type => {
+            const wh = (wasteKg * type.mj * heatEff * panelEff * (1 - losses)) / 3.6 * 1000;
+            tableHtml += `<tr><td>${type.name}</td><td>${type.mj}</td><td>${wh.toFixed(2)}</td></tr>`;
+        });
+        document.getElementById('comparisonTable').innerHTML = tableHtml;
+    }
+
+    function exportCSV() {
+        let csvContent = "data:text/csv;charset=utf-8,Waste Type,Energy MJ/kg,Generated Wh\n";
+        const rows = document.querySelectorAll("#comparisonTable tr");
+        rows.forEach(row => {
+            const cols = row.querySelectorAll("td");
+            const data = Array.from(cols).map(c => c.innerText).join(",");
+            csvContent += data + "\n";
+        });
+        
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "waste_energy_data.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // Initial run
+    calculate();
+</script>
+
+</body>
+</html>
